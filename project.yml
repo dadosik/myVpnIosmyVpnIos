@@ -3,8 +3,9 @@ options:
   bundleIdPrefix: com.myvpn
 packages:
   LibXray:
-    url: https://github.com
+    github: XTLS/libxray
     from: 1.0.0
+
 targets:
   myVpnIos:
     type: application
