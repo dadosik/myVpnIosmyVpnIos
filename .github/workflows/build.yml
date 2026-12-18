@@ -8,6 +8,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
+      - run: |
+          mkdir -p Frameworks
+          curl -L https://github.com -o apple-cgo.zip
+          unzip -q apple-cgo.zip -d Frameworks/
+          find Frameworks -name "LibXray.xcframework" -exec mv {} Frameworks/LibXray.xcframework \;
       - run: xcodegen generate
       - run: |
           xcodebuild -project myVpnIos.xcodeproj -scheme myVpnIos -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY=""
