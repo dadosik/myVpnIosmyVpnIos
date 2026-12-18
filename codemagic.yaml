@@ -1,0 +1,25 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build Unsigned iOS IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Install XcodeGen and Download LibXray
+        script: |
+          brew install xcodegen
+          mkdir -p Frameworks tmp_xray
+          API_HOST="https://github.com"
+          URL=$(curl -s "https://${API_HOST}/repos/XTLS/libXray/releases/latest" | grep "browser_download_url" | grep "apple" | cut -d '"' -f 4 | head -n 1)
+          curl -L "$URL" -o tmp_xray/libxray.zip
+          unzip -q tmp_xray/libxray.zip -d tmp_xray/
+          FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
+          mv "$FOUND" Frameworks/LibXray.xcframework
+      - name: Generate Xcode Project and Build IPA
+        script: |
+          xcodegen generate
+          xcodebuild -project myVpnIos.xcodeproj -scheme myVpnIos -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY=""
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/myVpnIos.app Payload/
+          zip -r myVpnIos.ipa Payload
+    artifacts:
+      - myVpnIos.ipa
