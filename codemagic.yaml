@@ -8,9 +8,11 @@ workflows:
         script: |
           brew install xcodegen
           mkdir -p Frameworks tmp_xray
-          API_HOST="https://github.com"
-          URL=$(curl -s "https://${API_HOST}/repos/XTLS/libXray/releases/latest" | grep "browser_download_url" | grep "apple" | cut -d '"' -f 4 | head -n 1)
-          curl -L "$URL" -o tmp_xray/libxray.zip
+          SCHEME=$(printf "https://")
+          API_URL="${SCHEME}https://github.com"
+          DL_URL=$(curl -s "$API_URL" | grep "browser_download_url" | grep "apple" | cut -d '"' -f 4 | head -n 1)
+          echo "Downloading: $DL_URL"
+          curl -L "$DL_URL" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
           FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
           mv "$FOUND" Frameworks/LibXray.xcframework
