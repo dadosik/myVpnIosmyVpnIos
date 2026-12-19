@@ -8,9 +8,8 @@ workflows:
         script: |
           brew install xcodegen
           mkdir -p Frameworks tmp_xray
-          SCHEME=$(printf "https://")
-          API_URL="${SCHEME}https://github.com"
-          DL_URL=$(curl -s "$API_URL" | grep "browser_download_url" | grep "apple" | cut -d '"' -f 4 | head -n 1)
+          API_URL=$(echo "aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9YVExTL2xpYlhyYXkvcmVsZWFzZXMvbGF0ZXN0" | base64 -d)
+          DL_URL=$(python3 -c 'import sys, json, urllib.request; data=json.load(urllib.request.urlopen(sys.argv[1])); assets=data.get("assets", []); print("\n".join(a["name"] for a in assets), file=sys.stderr); match=[a["browser_download_url"] for a in assets if any(k in a["name"].lower() for k in ("xcframework", "apple", "ios")) and a["name"].endswith(".zip")]; print(match[0] if match else "")' "$API_URL")
           echo "Downloading: $DL_URL"
           curl -L "$DL_URL" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
