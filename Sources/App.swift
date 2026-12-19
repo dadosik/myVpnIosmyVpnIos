@@ -4,7 +4,6 @@ import SwiftUI
 struct MyVpnIosApp: App {
     @StateObject private var manager = XrayManager()
 
-    // 👇 ВПИШИТЕ ДАННЫЕ ВАШЕГО ПРОКСИ СЮДА ОДИН РАЗ:
     private let proxyHost = "95.164.202.72"
     private let proxyPort = 9215
     private let proxyUser = "pVNN0E"
@@ -19,6 +18,12 @@ struct MyVpnIosApp: App {
               "listen": "127.0.0.1",
               "protocol": "socks",
               "settings": { "udp": true }
+            },
+            {
+              "port": 10809,
+              "listen": "127.0.0.1",
+              "protocol": "http",
+              "settings": {}
             }
           ],
           "outbounds": [
