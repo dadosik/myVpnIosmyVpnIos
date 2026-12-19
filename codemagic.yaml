@@ -8,10 +8,12 @@ workflows:
         script: |
           brew install xcodegen
           mkdir -p Frameworks tmp_xray
-          API_URL=$(echo "aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9YVExTL2xpYlhyYXkvcmVsZWFzZXMvbGF0ZXN0" | base64 -d)
-          DL_URL=$(python3 -c 'import sys, json, urllib.request; data=json.load(urllib.request.urlopen(sys.argv[1])); assets=data.get("assets", []); print("\n".join(a["name"] for a in assets), file=sys.stderr); match=[a["browser_download_url"] for a in assets if any(k in a["name"].lower() for k in ("xcframework", "apple", "ios")) and a["name"].endswith(".zip")]; print(match[0] if match else "")' "$API_URL")
+          REL_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1hUTFMvbGliWHJheS9yZWxlYXNlcy9sYXRlc3Q=" | base64 -d)
+          TAG=$(curl -sIL "$REL_URL" | grep -i "^location:" | tail -n 1 | tr -d '\r' | awk -F'/' '{print $NF}')
+          HOST=$(echo "aHR0cHM6Ly9naXRodWIuY29t" | base64 -d)
+          DL_URL="${HOST}/XTLS/libXray/releases/download/${TAG}/LibXray.xcframework.zip"
           echo "Downloading: $DL_URL"
-          curl -L "$DL_URL" -o tmp_xray/libxray.zip
+          curl -fL "$DL_URL" -o tmp_xray/libxray.zip || curl -fL "${HOST}/XTLS/libXray/releases/download/${TAG}/apple-gomobile.zip" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
           FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
           mv "$FOUND" Frameworks/LibXray.xcframework
