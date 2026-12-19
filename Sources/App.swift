@@ -42,36 +42,38 @@ struct MyVpnIosApp: App {
     }
 
     var body: some Scene {
-        NavigationStack {
-            VStack(spacing: 32) {
-                Spacer()
+        WindowGroup {
+            NavigationStack {
+                VStack(spacing: 32) {
+                    Spacer()
 
-                Image(systemName: manager.isRunning ? "shield.checkered" : "shield.slash")
-                    .font(.system(size: 80))
-                    .foregroundStyle(manager.isRunning ? .green : .secondary)
+                    Image(systemName: manager.isRunning ? "shield.checkered" : "shield.slash")
+                        .font(.system(size: 80))
+                        .foregroundStyle(manager.isRunning ? .green : .secondary)
 
-                Text(manager.statusText)
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(manager.isRunning ? .green : .secondary)
+                    Text(manager.statusText)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(manager.isRunning ? .green : .secondary)
 
-                Button {
-                    manager.toggle(configJson: generatedConfigJson)
-                } label: {
-                    Text(manager.isRunning ? "ОТКЛЮЧИТЬ" : "ПОДКЛЮЧИТЬ")
-                        .font(.title2.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 22)
-                        .background(manager.isRunning ? Color.red : Color.green)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                    Button {
+                        manager.toggle(configJson: generatedConfigJson)
+                    } label: {
+                        Text(manager.isRunning ? "ОТКЛЮЧИТЬ" : "ПОДКЛЮЧИТЬ")
+                            .font(.title2.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 22)
+                            .background(manager.isRunning ? Color.red : Color.green)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                    }
+
+                    Spacer()
                 }
-
-                Spacer()
+                .padding(24)
+                .navigationTitle("myVpn iOS")
             }
-            .padding(24)
-            .navigationTitle("myVpn iOS")
+            .preferredColorScheme(.dark)
         }
-        .preferredColorScheme(.dark)
     }
 }
