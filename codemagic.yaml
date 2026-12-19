@@ -6,6 +6,7 @@ workflows:
     scripts:
       - name: Install XcodeGen and Download LibXray
         script: |
+          set -e
           brew install xcodegen
           mkdir -p Frameworks tmp_xray
           REL_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1hUTFMvbGliWHJheS9yZWxlYXNlcy9sYXRlc3Q=" | base64 -d)
@@ -13,17 +14,44 @@ workflows:
           HOST=$(echo "aHR0cHM6Ly9naXRodWIuY29t" | base64 -d)
           ASSETS_HTML=$(curl -sL "${HOST}/XTLS/libXray/releases/expanded_assets/${TAG}")
           FILE_PATH=$(echo "$ASSETS_HTML" | grep -oE '/XTLS/libXray/releases/download/[^"]+\.zip' | grep -iE 'apple|ios|xcframework' | head -n 1)
+          if [ -z "$FILE_PATH" ]; then
+            echo "ERROR: LibXray archive not found in release $TAG"
+            exit 1
+          fi
           echo "Downloading: ${HOST}${FILE_PATH}"
           curl -fL "${HOST}${FILE_PATH}" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
           FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
+          if [ -z "$FOUND" ]; then
+            echo "ERROR: .xcframework not found inside archive"
+            exit 1
+          fi
           mv "$FOUND" Frameworks/LibXray.xcframework
+
       - name: Generate Xcode Project and Build IPA
         script: |
+          set -e
           xcodegen generate
-          xcodebuild -project myVpnIos.xcodeproj -scheme myVpnIos -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY=""
+          xcodebuild build \
+            -project myVpnIos.xcodeproj \
+            -scheme myVpnIos \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY=""
+
+          APP_PATH=$(find build -name "myVpnIos.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: myVpnIos.app was not created!"
+            exit 1
+          fi
+
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/myVpnIos.app Payload/
+          cp -r "$APP_PATH" Payload/
           zip -r myVpnIos.ipa Payload
+          ls -lh myVpnIos.ipa
     artifacts:
       - myVpnIos.ipa
