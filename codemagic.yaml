@@ -11,9 +11,10 @@ workflows:
           REL_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1hUTFMvbGliWHJheS9yZWxlYXNlcy9sYXRlc3Q=" | base64 -d)
           TAG=$(curl -sIL "$REL_URL" | grep -i "^location:" | tail -n 1 | tr -d '\r' | awk -F'/' '{print $NF}')
           HOST=$(echo "aHR0cHM6Ly9naXRodWIuY29t" | base64 -d)
-          DL_URL="${HOST}/XTLS/libXray/releases/download/${TAG}/LibXray.xcframework.zip"
-          echo "Downloading: $DL_URL"
-          curl -fL "$DL_URL" -o tmp_xray/libxray.zip || curl -fL "${HOST}/XTLS/libXray/releases/download/${TAG}/apple-gomobile.zip" -o tmp_xray/libxray.zip
+          ASSETS_HTML=$(curl -sL "${HOST}/XTLS/libXray/releases/expanded_assets/${TAG}")
+          FILE_PATH=$(echo "$ASSETS_HTML" | grep -oE '/XTLS/libXray/releases/download/[^"]+\.zip' | grep -iE 'apple|ios|xcframework' | head -n 1)
+          echo "Downloading: ${HOST}${FILE_PATH}"
+          curl -fL "${HOST}${FILE_PATH}" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
           FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
           mv "$FOUND" Frameworks/LibXray.xcframework
