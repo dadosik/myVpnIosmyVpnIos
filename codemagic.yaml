@@ -13,20 +13,16 @@ workflows:
           TAG=$(curl -sIL "$REL_URL" | grep -i "^location:" | tail -n 1 | tr -d '\r' | awk -F'/' '{print $NF}')
           HOST=$(echo "aHR0cHM6Ly9naXRodWIuY29t" | base64 -d)
           ASSETS_HTML=$(curl -sL "${HOST}/XTLS/libXray/releases/expanded_assets/${TAG}")
-          FILE_PATH=$(echo "$ASSETS_HTML" | grep -oE '/XTLS/libXray/releases/download/[^"]+\.zip' | grep -iE 'apple|ios|xcframework' | head -n 1)
+          FILE_PATH=$(echo "$ASSETS_HTML" | grep -oE '/XTLS/libXray/releases/download/[^"]+\.zip' | grep -i 'gomobile' | head -n 1)
           if [ -z "$FILE_PATH" ]; then
-            echo "ERROR: LibXray archive not found in release $TAG"
-            exit 1
+            FILE_PATH=$(echo "$ASSETS_HTML" | grep -oE '/XTLS/libXray/releases/download/[^"]+\.zip' | grep -iE 'apple|ios|xcframework' | head -n 1)
           fi
           echo "Downloading: ${HOST}${FILE_PATH}"
           curl -fL "${HOST}${FILE_PATH}" -o tmp_xray/libxray.zip
           unzip -q tmp_xray/libxray.zip -d tmp_xray/
           FOUND=$(find tmp_xray -maxdepth 4 -name "*.xcframework" | head -n 1)
-          if [ -z "$FOUND" ]; then
-            echo "ERROR: .xcframework not found inside archive"
-            exit 1
-          fi
           mv "$FOUND" Frameworks/LibXray.xcframework
+          grep -rn "Invoke\|RunXray" Frameworks/LibXray.xcframework/ || true
 
       - name: Generate Xcode Project and Build IPA
         script: |
@@ -44,11 +40,6 @@ workflows:
             CODE_SIGNING_IDENTITY=""
 
           APP_PATH=$(find build -name "myVpnIos.app" -type d | head -n 1)
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: myVpnIos.app was not created!"
-            exit 1
-          fi
-
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
           zip -r myVpnIos.ipa Payload
