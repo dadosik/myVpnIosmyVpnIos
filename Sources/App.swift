@@ -3,66 +3,75 @@ import SwiftUI
 @main
 struct MyVpnIosApp: App {
     @StateObject private var manager = XrayManager()
-    @AppStorage("xray_config") private var configText: String = """
-    {
-      "inbounds": [
+
+    // 👇 ВПИШИТЕ ДАННЫЕ ВАШЕГО ПРОКСИ СЮДА ОДИН РАЗ:
+    private let proxyHost = "95.164.202.72"
+    private let proxyPort = 9215
+    private let proxyUser = "pVNN0E"
+    private let proxyPass = "NeAaHb"
+
+    private var generatedConfigJson: String {
+        """
         {
-          "port": 10808,
-          "listen": "127.0.0.1",
-          "protocol": "socks",
-          "settings": { "udp": true }
-        }
-      ],
-      "outbounds": [
-        {
-          "protocol": "socks",
-          "settings": {
-            "servers": [
-              {
-                "address": "ВАШ_IP_США",
-                "port": 1080,
-                "users": [{ "user": "ЛОГИН", "pass": "ПАРОЛЬ" }]
+          "inbounds": [
+            {
+              "port": 10808,
+              "listen": "127.0.0.1",
+              "protocol": "socks",
+              "settings": { "udp": true }
+            }
+          ],
+          "outbounds": [
+            {
+              "protocol": "socks",
+              "settings": {
+                "servers": [
+                  {
+                    "address": "\(proxyHost)",
+                    "port": \(proxyPort),
+                    "users": [
+                      { "user": "\(proxyUser)", "pass": "\(proxyPass)" }
+                    ]
+                  }
+                ]
               }
-            ]
-          }
+            }
+          ]
         }
-      ]
+        """
     }
-    """
 
     var body: some Scene {
         NavigationStack {
-            VStack(spacing: 20) {
+            VStack(spacing: 32) {
+                Spacer()
+
+                Image(systemName: manager.isRunning ? "shield.checkered" : "shield.slash")
+                    .font(.system(size: 80))
+                    .foregroundStyle(manager.isRunning ? .green : .secondary)
+
                 Text(manager.statusText)
                     .font(.headline)
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(manager.isRunning ? .green : .secondary)
 
                 Button {
-                    manager.toggle(configJson: configText)
+                    manager.toggle(configJson: generatedConfigJson)
                 } label: {
-                    Text(manager.isRunning ? "ОСТАНОВИТЬ" : "ПОДКЛЮЧИТЬ")
+                    Text(manager.isRunning ? "ОТКЛЮЧИТЬ" : "ПОДКЛЮЧИТЬ")
                         .font(.title2.bold())
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
+                        .padding(.vertical, 22)
                         .background(manager.isRunning ? Color.red : Color.green)
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
                 }
 
-                Text("Конфиг Xray (JSON):")
-                    .font(.caption)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                TextEditor(text: $configText)
-                    .font(.system(.caption, design: .monospaced))
-                    .padding(8)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                Spacer()
             }
-            .padding()
+            .padding(24)
             .navigationTitle("myVpn iOS")
         }
         .preferredColorScheme(.dark)
     }
 }
-
