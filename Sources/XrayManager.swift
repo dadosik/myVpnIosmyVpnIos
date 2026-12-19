@@ -17,36 +17,37 @@ final class XrayManager: ObservableObject {
     }
 
     func start(configJson: String) {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let configPath = docs.appendingPathComponent("config.json")
+        startSilentBackgroundAudio()
 
-        do {
-            try configJson.write(to: configPath, atomically: true, encoding: .utf8)
-            startSilentBackgroundAudio()
-
-            let datDir = docs.path
-            let configFile = configPath.path
-
-            DispatchQueue.global(qos: .userInitiated).async {
-                let req = [
-                    "datDir": datDir,
-                    "configPath": configFile
+        DispatchQueue.global(qos: .userInitiated).async {
+            let request: [String: Any] = [
+                "apiVersion": 3,
+                "method": "runXray",
+                "payload": [
+                    "xrayJson": configJson
                 ]
-                if let reqData = try? JSONSerialization.data(withJSONObject: req),
-                   let reqBase64 = reqData.base64EncodedString() as String? {
-                    _ = LibXrayRunXray(reqBase64)
-                }
+            ]
+            if let reqData = try? JSONSerialization.data(withJSONObject: request),
+               let reqString = String(data: reqData, encoding: .utf8) {
+                _ = LibXrayInvoke(reqString)
             }
-
-            isRunning = true
-            statusText = "Работает • SOCKS5 127.0.0.1:10808"
-        } catch {
-            statusText = "Ошибка конфига: \(error.localizedDescription)"
         }
+
+        isRunning = true
+        statusText = "Работает • SOCKS5 127.0.0.1:10808"
     }
 
     func stop() {
-        _ = LibXrayStopXray()
+        let request: [String: Any] = [
+            "apiVersion": 3,
+            "method": "stopXray",
+            "payload": [:]
+        ]
+        if let reqData = try? JSONSerialization.data(withJSONObject: request),
+           let reqString = String(data: reqData, encoding: .utf8) {
+            _ = LibXrayInvoke(reqString)
+        }
+
         audioPlayer?.stop()
         isRunning = false
         statusText = "Отключено"
@@ -58,4 +59,3 @@ final class XrayManager: ObservableObject {
         try? session.setActive(true)
     }
 }
-
